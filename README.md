@@ -200,3 +200,9 @@ This section supplements the maintainer-authored README above; it does not repla
 - Verifying a public claim against supporting and contradicting evidence
 - Checking a breaking-news statement against official records
 - Comparing source credibility and evidence recency
+
+---
+
+## Repository navigation
+
+[Alphabetical file index](FILE_INDEX.md)
