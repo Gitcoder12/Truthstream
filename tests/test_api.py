@@ -136,3 +136,38 @@ def test_create_app_supports_injected_source_backed_pipeline() -> None:
         "source_count": 1,
         "verified_items": 1,
     }
+
+
+def test_workbench_root_includes_complaints_and_discussion_controls() -> None:
+    from fastapi.testclient import TestClient
+
+    from truthstream.api import app
+
+    response = TestClient(app).get("/")
+
+    assert response.status_code == 200
+    assert "Community Complaints &amp; Discussion" in response.text
+    assert "Dispute / File Complaint" in response.text
+    assert "/complaints" in response.text
+
+
+def test_create_app_supports_injected_complaint_store() -> None:
+    from fastapi.testclient import TestClient
+
+    from truthstream.api import create_app
+    from truthstream.complaints import ComplaintCategory, ComplaintStore
+
+    with ComplaintStore() as store:
+        seeded = store.create_complaint(
+            claim_text="Country X has banned AI systems.",
+            category=ComplaintCategory.OUTDATED_SOURCE,
+            summary="Seeded complaint verifying injected store wiring in create_app.",
+        )
+        custom_app = create_app(complaint_store=store)
+        response = TestClient(custom_app).get("/complaints")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["complaint_count"] == 1
+    assert body["complaints"][0]["id"] == seeded.id
+

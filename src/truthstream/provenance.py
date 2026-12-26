@@ -10,6 +10,20 @@ from typing import Any
 from urllib.parse import urlparse
 
 
+def is_valid_https_url(url: object) -> bool:
+    """Return True when *url* is a whitespace-free HTTPS URL with a valid hostname."""
+    if not isinstance(url, str) or not url:
+        return False
+    if any(ch.isspace() for ch in url):
+        return False
+    try:
+        parsed = urlparse(url)
+        _ = parsed.port
+    except ValueError:
+        return False
+    return parsed.scheme == "https" and bool(parsed.hostname)
+
+
 def is_source_backed_evidence(item: dict[str, Any]) -> bool:
     source = item.get("source")
     if not isinstance(source, dict):
@@ -17,15 +31,7 @@ def is_source_backed_evidence(item: dict[str, Any]) -> bool:
     url = source.get("url")
     evidence_id = item.get("evidence_id")
     retrieved_at = item.get("retrieved_at")
-    if not isinstance(url, str) or not isinstance(evidence_id, str) or not evidence_id.strip():
-        return False
-    if any(ch.isspace() for ch in url):
-        return False
-    try:
-        parsed = urlparse(url)
-    except ValueError:
-        return False
-    if parsed.scheme != "https" or not parsed.hostname:
+    if not is_valid_https_url(url) or not isinstance(evidence_id, str) or not evidence_id.strip():
         return False
     if not isinstance(retrieved_at, str) or not retrieved_at.strip():
         return False

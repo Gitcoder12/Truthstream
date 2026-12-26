@@ -43,6 +43,9 @@ Open **http://127.0.0.1:8000** in your browser.
 - Inspect the confidence meter, status badge, **provenance summary**
   (`demo_or_incomplete` / `source_backed` / `no_evidence`), explanation, extracted entities, and
   evidence cards.
+- Click **Dispute / File Complaint** on any verified claim card (or scroll to **Community Complaints
+  & Discussion**) to file a verdict dispute, filter by status, upvote complaints, and post
+  `support` / `challenge` / `context` replies with optional `https://` source links.
 
 ### 2. Interactive API Docs & Endpoints
 
@@ -55,6 +58,33 @@ curl http://127.0.0.1:8000/health
 curl -X POST http://127.0.0.1:8000/verify \
   -H 'Content-Type: application/json' \
   -d '{"text":"Country X has banned AI systems.","source":"demo"}'
+```
+
+#### Community Complaints & Discussion API
+
+Complaints default to an isolated in-memory SQLite database. Set `TRUTHSTREAM_COMPLAINTS_DB` to a
+file path (for example `export TRUTHSTREAM_COMPLAINTS_DB=./data/complaints.db`) before starting
+`uvicorn` to persist complaints and discussion threads across restarts.
+
+- `POST /complaints` — file a complaint (`claim_text`, `category`, `summary`, optional `reported_verdict`, `source_url` using `https://`, and `author`)
+- `GET /complaints` — list complaints newest first with optional `?status=open&category=outdated_source` filters and `comment_count`
+- `GET /complaints/{complaint_id}` — fetch a complaint with its full discussion thread
+- `POST /complaints/{complaint_id}/comments` — add a `support`, `challenge`, or `context` reply with an optional `https://` source URL
+- `POST /complaints/{complaint_id}/upvote` — upvote a complaint to prioritize review
+- `PATCH /complaints/{complaint_id}/status` — update status (`open`, `under_review`, `resolved`)
+
+```bash
+curl -X POST http://127.0.0.1:8000/complaints \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "claim_text": "Country X has banned AI systems.",
+    "reported_verdict": "likely_false",
+    "category": "outdated_source",
+    "summary": "A newer regulatory bulletin clarified partial restrictions on high-risk models.",
+    "source_url": "https://example.org/regulatory-bulletin"
+  }'
+
+curl "http://127.0.0.1:8000/complaints?status=open"
 ```
 
 ### 3. CLI Usage
@@ -95,18 +125,20 @@ Truthstream/
 ├── docs/
 │   └── PROVENANCE.md        # Evidence provenance contract
 ├── src/truthstream/
-│   ├── __init__.py          # Public package export (VerificationPipeline)
-│   ├── api.py               # FastAPI service (/ workbench, /health, /verify)
+│   ├── __init__.py          # Public package exports (VerificationPipeline, ComplaintStore, ...)
+│   ├── api.py               # FastAPI service (/ workbench, /health, /verify, /complaints)
 │   ├── cli.py               # `truthstream` CLI entrypoint
+│   ├── complaints.py        # Thread-safe SQLite store & models for complaints and discussions
 │   ├── evidence.py          # EvidenceRetriever protocol + in-memory demo retriever
 │   ├── extraction.py        # Deterministic claim and entity extraction
 │   ├── models.py            # Domain dataclasses and validation
 │   ├── pipeline.py          # End-to-end verification orchestration
-│   ├── provenance.py        # Source-backed provenance assessment
+│   ├── provenance.py        # Source-backed provenance assessment & HTTPS URL validation
 │   └── scoring.py           # Credibility- and recency-weighted confidence scoring
 ├── tests/
 │   ├── test_api.py          # FastAPI & workbench regression tests
 │   ├── test_cli.py          # CLI regression tests
+│   ├── test_complaints.py   # ComplaintStore persistence, API, validation, and XSS safety tests
 │   ├── test_pipeline.py     # Extraction, retrieval, scoring, and pipeline tests
 │   └── test_provenance.py   # Provenance contract tests
 ├── pyproject.toml           # Package metadata and dev dependencies
