@@ -9,21 +9,60 @@ import re
 
 from truthstream.models import Claim, StreamItem
 
-_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
+_ABBREVIATIONS = (
+    "Dr",
+    "Mr",
+    "Mrs",
+    "Ms",
+    "Prof",
+    "Sr",
+    "Jr",
+    "St",
+    "vs",
+    "etc",
+    "Inc",
+    "Ltd",
+    "Corp",
+    "Gov",
+    "Sen",
+    "Rep",
+)
+_SENTENCE_RE = re.compile(
+    "".join(rf"(?<!\b{abbr}\.)" for abbr in _ABBREVIATIONS) + r"(?<!\b[A-Z]\.)(?<=[.!?])\s+"
+)
 _ENTITY_RE = re.compile(r"\b[A-Z][A-Za-z0-9&.-]*(?:\s+[A-Z][A-Za-z0-9&.-]*)*\b")
-_FACTUAL_CUES = (
-    " is ",
-    " are ",
-    " was ",
-    " were ",
-    " has ",
-    " have ",
-    " will ",
-    " announced ",
-    " banned ",
-    " reported ",
-    " increased ",
-    " decreased ",
+_FACTUAL_CUE_RE = re.compile(
+    r"\b(?:is|are|was|were|has|have|will|announced|banned|reported|increased|decreased)\b",
+    re.IGNORECASE,
+)
+_NON_ENTITIES = frozenset(
+    {
+        "A",
+        "All",
+        "An",
+        "Every",
+        "First",
+        "He",
+        "Here",
+        "It",
+        "Many",
+        "Most",
+        "New",
+        "No",
+        "Recent",
+        "Second",
+        "She",
+        "Some",
+        "That",
+        "The",
+        "There",
+        "These",
+        "They",
+        "This",
+        "Those",
+        "We",
+        "Yes",
+    }
 )
 
 
@@ -35,19 +74,22 @@ class ClaimExtractor:
         claims: list[Claim] = []
 
         for sentence in sentences:
-            normalized = f" {sentence.lower()} "
-            if any(cue in normalized for cue in _FACTUAL_CUES):
+            if _FACTUAL_CUE_RE.search(sentence):
                 claims.append(Claim(text=sentence, entities=self._entities(sentence)))
 
         if not claims and item.text.strip():
-            claims.append(Claim(text=item.text.strip(), entities=self._entities(item.text)))
+            text = item.text.strip()
+            claims.append(Claim(text=text, entities=self._entities(text)))
 
         return claims
 
     @staticmethod
     def _entities(text: str) -> list[str]:
-        entities = []
+        entities: list[str] = []
         for match in _ENTITY_RE.findall(text):
-            if match not in entities:
-                entities.append(match)
+            cleaned = match.rstrip(".")
+            if not cleaned or cleaned in _NON_ENTITIES:
+                continue
+            if cleaned not in entities:
+                entities.append(cleaned)
         return entities

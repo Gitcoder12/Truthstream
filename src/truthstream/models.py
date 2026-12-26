@@ -70,6 +70,9 @@ class StreamItem:
     def __post_init__(self) -> None:
         if not self.text.strip():
             raise ValueError("StreamItem.text must not be empty")
+        if self.source is not None:
+            normalized_source = self.source.strip()
+            self.source = normalized_source or None
 
 
 @dataclass(slots=True)
@@ -99,5 +102,5 @@ class VerificationResult:
 
 
 def _validate_range(field_name: str, value: float) -> None:
-    if not 0 <= value <= 1:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
         raise ValueError(f"{field_name} must be between 0 and 1")

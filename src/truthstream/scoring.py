@@ -8,16 +8,23 @@ def score_evidence(evidence: list[Evidence]) -> tuple[float, VerificationStatus,
 
     supporting = [item for item in evidence if item.stance == EvidenceStance.SUPPORTS]
     contradicting = [item for item in evidence if item.stance == EvidenceStance.CONTRADICTS]
+    neutral = [item for item in evidence if item.stance == EvidenceStance.NEUTRAL]
 
     support_weight = _weight(supporting)
     contradiction_weight = _weight(contradicting)
     total = support_weight + contradiction_weight
 
     if total == 0:
+        explanation = "No supporting or contradicting evidence was found in the configured sources."
+        if neutral:
+            explanation = (
+                "No supporting or contradicting evidence was found in the configured sources "
+                f"({len(neutral)} neutral item(s) retrieved)."
+            )
         return (
             0.5,
             VerificationStatus.INSUFFICIENT_EVIDENCE,
-            "No supporting or contradicting evidence was found in the configured sources.",
+            explanation,
         )
 
     confidence = support_weight / total
