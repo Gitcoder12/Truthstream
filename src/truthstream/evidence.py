@@ -17,7 +17,7 @@ class InMemoryEvidenceRetriever:
     """Simple keyword-based evidence retriever for local demos and tests."""
 
     def __init__(self, evidence: Iterable[Evidence] | None = None) -> None:
-        self._evidence = list(evidence or default_evidence())
+        self._evidence = list(default_evidence() if evidence is None else evidence)
 
     def retrieve(self, claim: Claim) -> list[Evidence]:
         claim_tokens = _tokens(claim.text)
@@ -61,23 +61,68 @@ def default_evidence() -> list[Evidence]:
     ]
 
 
-def _tokens(text: str) -> set[str]:
-    stopwords = {
-        "the",
+_STOPWORDS = frozenset(
+    {
+        "about",
+        "after",
+        "all",
+        "also",
         "and",
+        "any",
+        "are",
+        "been",
+        "but",
+        "can",
+        "could",
+        "for",
+        "from",
+        "had",
         "has",
         "have",
+        "into",
+        "its",
+        "may",
+        "more",
+        "not",
+        "only",
+        "other",
+        "our",
+        "out",
+        "over",
+        "said",
+        "she",
+        "some",
+        "such",
+        "than",
+        "that",
+        "the",
+        "their",
+        "them",
+        "then",
+        "there",
+        "these",
+        "they",
+        "this",
+        "too",
+        "use",
+        "very",
         "was",
         "were",
+        "what",
+        "when",
+        "which",
+        "who",
+        "will",
         "with",
-        "from",
-        "that",
-        "this",
-        "but",
-        "not",
+        "would",
+        "you",
     }
+)
+
+
+def _tokens(text: str) -> set[str]:
     return {
         token
         for token in "".join(ch.lower() if ch.isalnum() else " " for ch in text).split()
-        if len(token) > 2 and token not in stopwords
+        if len(token) > 2 and token not in _STOPWORDS
     }

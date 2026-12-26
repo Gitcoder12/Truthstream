@@ -19,13 +19,20 @@ def is_source_backed_evidence(item: dict[str, Any]) -> bool:
     retrieved_at = item.get("retrieved_at")
     if not isinstance(url, str) or not isinstance(evidence_id, str) or not evidence_id.strip():
         return False
-    parsed = urlparse(url)
-    if parsed.scheme != "https" or not parsed.netloc:
+    if any(ch.isspace() for ch in url):
+        return False
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return False
+    if parsed.scheme != "https" or not parsed.hostname:
         return False
     if not isinstance(retrieved_at, str) or not retrieved_at.strip():
         return False
+    if retrieved_at != retrieved_at.strip():
+        return False
     try:
-        timestamp = datetime.fromisoformat(retrieved_at.replace("Z", "+00:00"))
+        timestamp = datetime.fromisoformat(retrieved_at)
     except ValueError:
         return False
     return timestamp.tzinfo is not None and timestamp.utcoffset() is not None
